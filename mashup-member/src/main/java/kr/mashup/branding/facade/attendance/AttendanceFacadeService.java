@@ -407,12 +407,42 @@ public class AttendanceFacadeService {
                         admin.getAdminMemberId(), admin.getMemberId());
                 continue;
             }
-            for (Position.Team team : admin.getPosition().getAuthorities()) {
-                final Platform platform = Position.toPlatform(team);
+            for (Platform platform : attendancePlatforms(admin.getPosition())) {
                 result.computeIfAbsent(platform, k -> new ArrayList<>()).add(member);
             }
         }
         return result;
+    }
+
+    // 출석 알림 대상은 모집 심사 권한과 별도로 지정
+    private Set<Platform> attendancePlatforms(Position position) {
+        switch (position) {
+            case MASHUP_LEADER:
+            case MASHUP_SUBLEADER:
+            case BRANDING_LEADER:
+            case BRANDING_SUBLEADER:
+                return EnumSet.allOf(Platform.class);
+            case SPRING_LEADER:
+            case SPRING_SUBLEADER:
+                return EnumSet.of(Platform.SPRING);
+            case NODE_LEADER:
+            case NODE_SUBLEADER:
+                return EnumSet.of(Platform.NODE);
+            case iOS_LEADER:
+            case iOS_SUBLEADER:
+                return EnumSet.of(Platform.IOS);
+            case ANDROID_LEADER:
+            case ANDROID_SUBLEADER:
+                return EnumSet.of(Platform.ANDROID);
+            case WEB_LEADER:
+            case WEB_SUBLEADER:
+                return EnumSet.of(Platform.WEB);
+            case DESIGN_LEADER:
+            case DESIGN_SUBLEADER:
+                return EnumSet.of(Platform.DESIGN);
+            default:
+                return Collections.emptySet();
+        }
     }
 
     private String buildDiscordContent(
