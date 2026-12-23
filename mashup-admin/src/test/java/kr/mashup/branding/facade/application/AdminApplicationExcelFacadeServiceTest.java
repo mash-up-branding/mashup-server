@@ -25,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -65,6 +66,31 @@ class AdminApplicationExcelFacadeServiceTest {
             .thenReturn(new PageImpl<>(List.of(application)));
 
         assertThat(service.generateCsv(1L, null).contentLength()).isPositive();
+    }
+
+    @Test
+    void exportsSelectedPreviousTeamInsteadOfLatestGeneration() {
+        Team spring = setupTeam(Position.MASHUP_LEADER, 16, "Spring");
+        LocalDate today = LocalDate.now();
+        Generation latest = Generation.of(17, DateRange.of(today.plusDays(1), today.plusDays(90)));
+        // 최신 기수가 17기여도 지정한 16기 팀으로 내보내는지 확인
+        lenient().when(generations.getLatestGeneration()).thenReturn(latest);
+        when(teams.getTeam(42L)).thenReturn(spring);
+        Applicant applicant = Applicant.of("spring16@example.com", "spring16");
+        applicant.update("16기 지원자", "010-0000-0000", LocalDate.of(2000, 1, 1), "소속 학교", "서울");
+        Application application = Application.of(applicant, ApplicationForm.of(spring, "16기 Spring 지원서"));
+        ReflectionTestUtils.setField(application, "status", ApplicationStatus.SUBMITTED);
+        when(applications.getApplications(eq(1L), eq(spring.getGeneration()),
+                argThat(query -> Long.valueOf(42L).equals(query.getTeamId()))))
+            .thenReturn(new PageImpl<>(List.of(application)));
+
+        String csv = new String(service.generateCsv(1L, 42L).getByteArray(), StandardCharsets.UTF_8);
+
+        assertThat(csv).isEqualTo("\uFEFF이름,소속,거주지\n16기 지원자,소속 학교,서울\n");
+        verify(teams).getTeam(42L);
+        verify(applications).getApplications(eq(1L), eq(spring.getGeneration()),
+            argThat(query -> Long.valueOf(42L).equals(query.getTeamId())));
+        verify(generations, never()).getLatestGeneration();
     }
 
     @Test
