@@ -2,6 +2,7 @@ package kr.mashup.branding.ui.team;
 
 import java.util.List;
 
+import io.swagger.annotations.ApiOperation;
 import kr.mashup.branding.ui.team.vo.CreateTeamRequest;
 import kr.mashup.branding.ui.team.vo.TeamResponse;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,10 +24,11 @@ import springfox.documentation.annotations.ApiIgnore;
 public class AdminTeamController {
     private final AdminTeamFacadeService adminTeamFacadeService;
 
+    @ApiOperation(value = "팀 목록 조회", notes = "generationNumber를 생략하면 등록된 기수 중 번호가 가장 큰 기수의 팀을 조회합니다. 활동 기간과는 무관합니다.")
     @GetMapping
     public ApiResponse<List<TeamResponse>> getTeams(
         @ApiIgnore @ModelAttribute("adminMemberId") Long adminMemberId,
-        @RequestParam(defaultValue = "13", required = false) Integer generationNumber
+        @RequestParam(required = false) Integer generationNumber
     ) {
 
         final List<TeamResponse> responses

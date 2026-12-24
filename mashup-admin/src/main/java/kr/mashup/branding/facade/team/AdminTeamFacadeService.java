@@ -34,7 +34,9 @@ public class AdminTeamFacadeService {
     @Transactional(readOnly = true)
     public List<TeamResponse> getTeams(Long adminMemberId, Integer generationNumber) {
 
-        final Generation generation = generationService.getByNumberOrThrow(generationNumber);
+        final Generation generation = generationNumber == null
+            ? generationService.getLatestGeneration()
+            : generationService.getByNumberOrThrow(generationNumber);
         return teamService.findAllTeamsByGeneration(generation)
             .stream()
             .map(TeamResponse::from)

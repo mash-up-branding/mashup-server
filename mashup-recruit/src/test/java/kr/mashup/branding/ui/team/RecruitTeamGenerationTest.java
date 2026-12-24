@@ -25,12 +25,14 @@ class RecruitTeamGenerationTest {
         LocalDate today = LocalDate.now();
         Generation current = Generation.of(16, DateRange.of(today, today));
         Generation next = Generation.of(17, DateRange.of(today.plusDays(1), today.plusDays(90)));
+        when(generations.getLatestGeneration()).thenReturn(next);
         when(generations.getByNumberOrThrow(16)).thenReturn(current);
         when(generations.getByNumberOrThrow(17)).thenReturn(next);
         when(teams.findByGeneration(current)).thenReturn(List.of(
             Team.of(CreateTeamVo.of(current, "Spring")), Team.of(CreateTeamVo.of(current, "Node"))));
         when(teams.findByGeneration(next)).thenReturn(List.of(Team.of(CreateTeamVo.of(next, "Server"))));
 
+        assertThat(controller.getTeams(null).getData()).extracting(TeamResponse::getName).containsExactly("Server");
         assertThat(controller.getTeams(17).getData()).extracting(TeamResponse::getName).containsExactly("Server");
         assertThat(controller.getTeams(16).getData()).extracting(TeamResponse::getName).containsExactly("Spring", "Node");
     }
