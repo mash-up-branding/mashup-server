@@ -1,6 +1,6 @@
 package kr.mashup.branding.domain.adminmember.entity;
 
-import kr.mashup.branding.domain.member.Platform;
+import java.util.Arrays;
 import lombok.Getter;
 
 @Getter
@@ -19,6 +19,10 @@ public enum Position {
     NODE_LEADER(Team.NODE),
     NODE_SUBLEADER(Team.NODE),
     NODE_HELPER(Team.NODE),
+
+    SERVER_LEADER(Team.SERVER),
+    SERVER_SUBLEADER(Team.SERVER),
+    SERVER_HELPER(Team.SERVER),
 
     iOS_LEADER(Team.iOS),
     iOS_SUBLEADER(Team.iOS),
@@ -42,19 +46,18 @@ public enum Position {
         this.authorities = authorities;
     }
 
-    public boolean isLeaderOrSubLeader() {
-        return this.name().endsWith("_LEADER") || this.name().endsWith("_SUBLEADER");
+    public boolean canReview(String teamName) {
+        return Arrays.stream(authorities).anyMatch(team -> team.getName().equals(teamName));
     }
 
-    public static Platform toPlatform(Team team) {
-        if (team == Team.iOS) return Platform.IOS;
-        return Platform.valueOf(team.name());
+    public boolean isLeaderOrSubLeader() {
+        return this.name().endsWith("_LEADER") || this.name().endsWith("_SUBLEADER");
     }
 
     @Getter
     public enum Team {
         SPRING("Spring"), NODE("Node"), iOS("iOS"),
-        ANDROID("Android"), WEB("Web"), DESIGN("Design");
+        ANDROID("Android"), WEB("Web"), DESIGN("Design"), SERVER("Server");
 
         private final String name;
 

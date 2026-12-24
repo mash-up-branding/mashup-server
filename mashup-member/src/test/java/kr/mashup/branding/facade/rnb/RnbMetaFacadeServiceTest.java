@@ -5,10 +5,12 @@ import kr.mashup.branding.domain.member.Member;
 import kr.mashup.branding.domain.member.MemberGeneration;
 import kr.mashup.branding.domain.rnb.RnbMeta;
 import kr.mashup.branding.domain.rnb.RnbPolicy;
+import kr.mashup.branding.repository.generation.GenerationRepository;
 import kr.mashup.branding.service.generation.GenerationService;
 import kr.mashup.branding.service.member.MemberService;
 import kr.mashup.branding.service.rnb.RnbMetaService;
 import kr.mashup.branding.ui.rnb.response.RnbMetaResponse;
+import kr.mashup.branding.util.DateRange;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,9 +18,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -60,7 +64,7 @@ public class RnbMetaFacadeServiceTest {
                 .thenReturn(List.of(memberGeneration1, memberGeneration2));
 
         Generation latestGen = mock(Generation.class);
-        when(generationService.getLatestGeneration()).thenReturn(latestGen);
+        when(generationService.getAllActiveInAt(LocalDate.now())).thenReturn(List.of(latestGen));
 
         when(rnbMetaService.getAppliedPolicyGeneration(latestGen, generation2))
                 .thenReturn(RnbPolicy.IN_CURRENT_GENERATION_ACTIVE);
@@ -82,5 +86,26 @@ public class RnbMetaFacadeServiceTest {
         // THEN
         List<String> menus = response.getMenus();
         Assertions.assertThat(menus).containsExactly("first", "second");
+    }
+
+    @Test
+    void recruitmentForNextGenerationDoesNotHideActiveMemberMenus() {
+        LocalDate today = LocalDate.now();
+        Generation current = Generation.of(16, DateRange.of(today.minusDays(30), today.plusDays(30)));
+        Generation next = Generation.of(17, DateRange.of(today.plusDays(31), today.plusDays(180)));
+        GenerationRepository repository = mock(GenerationRepository.class);
+        when(repository.findAll()).thenReturn(List.of(current, next));
+        Member member = mock(Member.class);
+        MemberGeneration membership = mock(MemberGeneration.class);
+        when(memberService.findMemberById(1L)).thenReturn(member);
+        when(memberService.findMemberGenerationByMember(member)).thenReturn(List.of(membership));
+        when(membership.getGeneration()).thenReturn(current);
+        when(rnbMetaService.getAppliedPolicyGeneration(current, current))
+                .thenReturn(RnbPolicy.IN_CURRENT_GENERATION_ACTIVE);
+
+        new RnbMetaFacadeService(new GenerationService(repository), memberService, rnbMetaService)
+                .getRnbMetaData(1L);
+
+        verify(rnbMetaService).findAllByPolicyWithAll(RnbPolicy.IN_CURRENT_GENERATION_ACTIVE);
     }
 }
