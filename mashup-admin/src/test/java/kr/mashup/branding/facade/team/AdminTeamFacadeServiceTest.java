@@ -25,6 +25,7 @@ class AdminTeamFacadeServiceTest {
         LocalDate today = LocalDate.now();
         Generation current = Generation.of(16, DateRange.of(today, today));
         Generation next = Generation.of(17, DateRange.of(today.plusDays(1), today.plusDays(90)));
+        when(generations.getByNumberOrLatest(any())).thenCallRealMethod();
         when(generations.getLatestGeneration()).thenReturn(next);
         when(generations.getByNumberOrThrow(16)).thenReturn(current);
         when(generations.getByNumberOrThrow(17)).thenReturn(next);

@@ -21,9 +21,7 @@ public class TeamFacadeService {
 
     @Transactional(readOnly = true)
     public List<TeamResponse> getTeams(Integer generationNumber) {
-        final Generation generation = generationNumber == null
-            ? generationService.getLatestGeneration()
-            : generationService.getByNumberOrThrow(generationNumber);
+        final Generation generation = generationService.getByNumberOrLatest(generationNumber);
         return teamService.findAllTeamsByGeneration(generation)
             .stream()
             .map(TeamResponse::from)
