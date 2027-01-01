@@ -23,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 
 import java.time.LocalDateTime;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -304,8 +303,7 @@ public class ApplicationService {
 
     private void checkAdminMemberAuthority(AdminMember adminMember, String teamName) {
 
-        if (Arrays.stream(adminMember.getPosition().getAuthorities())
-            .noneMatch(team -> team.getName().equals(teamName))) {
+        if (!adminMember.getPosition().canReview(teamName)) {
             throw new ForbiddenException(ResultCode.ADMIN_MEMBER_NO_ACCESS_TEAM, "No Access to other team applications.");
         }
     }

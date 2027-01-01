@@ -24,7 +24,10 @@ public class AdminApplicationExcelController {
     private final AdminApplicationExcelFacadeService adminApplicationExcelFacadeService;
 
     @GetMapping("/csv")
-    public ResponseEntity<Resource> downloadCsv(@ApiIgnore @ModelAttribute("adminMemberId") Long adminMemberId) {
+    public ResponseEntity<Resource> downloadCsv(
+        @ApiIgnore @ModelAttribute("adminMemberId") Long adminMemberId,
+        @RequestParam(required = false) Long teamId
+    ) {
         String filename = FILENAME_PREFIX +
             LocalDateTime.now().format(DateTimeFormatter.ofPattern(FILENAME_DATETIME_PATTERN)) +
             CSV_EXTENSION;
@@ -33,7 +36,7 @@ public class AdminApplicationExcelController {
         headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename);
         headers.add(HttpHeaders.CONTENT_TYPE, CSV_CONTENT_TYPE);
 
-        Resource resource = adminApplicationExcelFacadeService.generateCsv(adminMemberId);
+        Resource resource = adminApplicationExcelFacadeService.generateCsv(adminMemberId, teamId);
 
         return ResponseEntity.ok()
             .headers(headers)

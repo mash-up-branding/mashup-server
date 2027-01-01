@@ -10,6 +10,8 @@ import javax.persistence.Id;
 import javax.persistence.JoinColumn;
 import javax.persistence.ManyToOne;
 
+import kr.mashup.branding.domain.ResultCode;
+import kr.mashup.branding.domain.exception.BadRequestException;
 import kr.mashup.branding.domain.generation.Generation;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -31,6 +33,8 @@ import lombok.ToString;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @EntityListeners(AuditingEntityListener.class)
 public class Team {
+    private static final int SERVER_FIRST_GENERATION = 17;
+
     @Id
     @GeneratedValue
     private Long teamId;
@@ -53,9 +57,31 @@ public class Team {
     @LastModifiedDate
     private LocalDateTime updatedAt;
 
+    public static boolean isServerGeneration(Generation generation) {
+        return generation.getNumber() >= SERVER_FIRST_GENERATION;
+    }
+
     public static Team of(CreateTeamVo createTeamVo) {
-        String name = createTeamVo.getName();
         Generation generation = createTeamVo.getGeneration();
+        String name = createTeamVo.getName();
+        if (generation == null || name == null || name.isBlank()) {
+            throw new BadRequestException();
+        }
+
+        // 권한 검사에 사용하는 팀명으로 대소문자 통일
+        String trimmed = name.strip();
+        boolean merged = isServerGeneration(generation);
+        if ("Server".equalsIgnoreCase(trimmed)) {
+            if (!merged) {
+                throw new BadRequestException(ResultCode.BAD_REQUEST, "Server 팀은 17기부터 등록할 수 있습니다.");
+            }
+            name = "Server";
+        } else if ("Spring".equalsIgnoreCase(trimmed) || "Node".equalsIgnoreCase(trimmed)) {
+            if (merged) {
+                throw new BadRequestException(ResultCode.BAD_REQUEST, "17기부터는 Server 팀으로 등록해 주세요.");
+            }
+            name = "Spring".equalsIgnoreCase(trimmed) ? "Spring" : "Node";
+        }
         return new Team(generation, name);
     }
 

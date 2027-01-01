@@ -50,6 +50,10 @@ public class GenerationService {
         return generationRepository.findTop1ByOrderByNumberDesc();
     }
 
+    public Generation getByNumberOrLatest(final Integer number) {
+        return number == null ? getLatestGeneration() : getByNumberOrThrow(number);
+    }
+
     public Generation create(@Valid final GenerationCreateVo createVo){
 
         final Integer generationNumber = createVo.getGenerationNumber();

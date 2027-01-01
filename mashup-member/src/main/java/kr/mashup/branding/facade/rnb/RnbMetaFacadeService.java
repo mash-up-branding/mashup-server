@@ -15,7 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -39,10 +39,11 @@ public class RnbMetaFacadeService {
                         .max(Comparator.comparing(Generation::getNumber))
                         .orElseThrow(GenerationNotFoundException::new);
 
-        final Generation latestGeneration = generationService.getLatestGeneration();
-
-        final RnbPolicy appliedPolicy =
-                rnbMetaService.getAppliedPolicyGeneration(latestGeneration, latestGenerationOfMember);
+        // 다음 기수 모집이 시작돼도 메뉴는 현재 활동 기수 기준으로 조회
+        final RnbPolicy appliedPolicy = generationService.getAllActiveInAt(LocalDate.now()).stream()
+                .max(Comparator.comparingInt(Generation::getNumber))
+                .map(current -> rnbMetaService.getAppliedPolicyGeneration(current, latestGenerationOfMember))
+                .orElse(RnbPolicy.ELSE);
 
         final List<String> menus = rnbMetaService.findAllByPolicyWithAll(appliedPolicy)
                 .stream()

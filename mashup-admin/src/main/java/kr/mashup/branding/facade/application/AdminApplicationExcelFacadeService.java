@@ -23,6 +23,7 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -36,8 +37,9 @@ public class AdminApplicationExcelFacadeService {
     private final GenerationService generationService;
     private final TeamService teamService;
 
-    public ByteArrayResource generateCsv(Long adminMemberId) {
-        List<Application> applications = getApplicationsByTeam(adminMemberId);
+    @Transactional(readOnly = true)
+    public ByteArrayResource generateCsv(Long adminMemberId, Long teamId) {
+        List<Application> applications = getApplicationsByTeam(adminMemberId, teamId);
 
         if (applications.isEmpty()) {
             throw new IllegalArgumentException("No applications found");
@@ -53,11 +55,13 @@ public class AdminApplicationExcelFacadeService {
         );
     }
 
-    private List<Application> getApplicationsByTeam(Long adminMemberId) {
+    private List<Application> getApplicationsByTeam(Long adminMemberId, Long teamId) {
         AdminMember adminMember = adminMemberService.getByAdminMemberId(adminMemberId);
-        Position.Team team = getAdminMemberTeam(adminMember);
-        Generation generation = generationService.getLatestGeneration();
-        Team teamEntity = findTeamByNameAndGeneration(team, generation);
+        Team teamEntity = teamId == null ? getDefaultTeam(adminMember) : teamService.getTeam(teamId);
+        if (!adminMember.getPosition().canReview(teamEntity.getName())) {
+            throw new UnauthorizedException(ResultCode.ADMIN_MEMBER_NO_ACCESS_TEAM);
+        }
+        Generation generation = teamEntity.getGeneration();
 
         return applicationService.getApplications(
                 adminMember.getAdminMemberId(),
@@ -70,16 +74,14 @@ public class AdminApplicationExcelFacadeService {
             .collect(Collectors.toList());
     }
 
-    private Position.Team getAdminMemberTeam(AdminMember adminMember) {
-        return Arrays.stream(adminMember.getPosition().getAuthorities())
-            .findFirst()
-            .orElseThrow(() -> new UnauthorizedException(ResultCode.ADMIN_MEMBER_NO_ACCESS_TEAM));
-    }
-
-    private Team findTeamByNameAndGeneration(Position.Team team, Generation generation) {
-        return teamService.findAllTeamsByGeneration(generation)
-            .stream()
-            .filter(t -> t.getName().equals(team.getName()))
+    private Team getDefaultTeam(AdminMember adminMember) {
+        Generation generation = generationService.getLatestGeneration();
+        Position.Team[] authorities = adminMember.getPosition().getAuthorities();
+        // 전체 권한이면 16기까지 Spring, 17기부터 Server를 기본으로 사용
+        Position.Team target = authorities.length == 1 ? authorities[0]
+            : (Team.isServerGeneration(generation) ? Position.Team.SERVER : Position.Team.SPRING);
+        return teamService.findAllTeamsByGeneration(generation).stream()
+            .filter(team -> target.getName().equals(team.getName()))
             .findFirst()
             .orElseThrow(() -> new UnauthorizedException(ResultCode.ADMIN_MEMBER_NO_ACCESS_TEAM));
     }
